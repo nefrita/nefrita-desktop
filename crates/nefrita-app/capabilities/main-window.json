@@ -2,6 +2,8 @@
   "identifier": "main-window",
   "windows": ["main"],
   "permissions": [
+    "allow-read-settings",
+    "allow-save-settings",
     "allow-search-board-ports",
     "allow-connect-device",
     "allow-disconnect-device",

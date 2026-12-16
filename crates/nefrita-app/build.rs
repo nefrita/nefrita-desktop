@@ -1,6 +1,8 @@
 use tauri_build::{AppManifest, Attributes};
 
 const COMMAND_NAMES: &[&str] = &[
+    "read_settings",
+    "save_settings",
     "search_board_ports",
     "connect_device",
     "disconnect_device",
