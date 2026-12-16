@@ -1,6 +1,8 @@
 use std::io;
 
-use nefrita_device::{CustomPinServerCheckError, ErrorReply, PinServerError, UsbSerialChip};
+use nefrita_device::{
+    AllowedNetworks, CustomPinServerCheckError, ErrorReply, PinServerError, UsbSerialChip,
+};
 use serde_json::json;
 
 use super::*;
@@ -29,6 +31,7 @@ fn xbt_version_information(device_state: DeviceState) -> VersionInformation {
         firmware_version: FIRMWARE_VERSION.to_owned(),
         board_type: BOARD_TYPE.to_owned(),
         device_state,
+        allowed_networks: Some(AllowedNetworks::All),
         chain: Some("XBT".to_owned()),
         has_temporary_wallet: None,
     }

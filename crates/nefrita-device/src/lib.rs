@@ -10,8 +10,8 @@ pub use connection::{
 #[cfg(feature = "debug-methods")]
 pub use device::DebugWalletKind;
 pub use device::{
-    CustomPinServer, CustomPinServerCheckError, Device, DeviceState, UnlockOutcome,
-    VersionInformation,
+    AllowedNetworks, CustomPinServer, CustomPinServerCheckError, Device, DeviceState,
+    UnlockOutcome, VersionInformation,
 };
 pub use error::DeviceError;
 pub use pin_server::{

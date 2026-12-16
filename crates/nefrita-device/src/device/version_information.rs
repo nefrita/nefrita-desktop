@@ -21,6 +21,16 @@ pub enum DeviceState {
     Temporary,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum AllowedNetworks {
+    #[serde(rename = "MAIN")]
+    Main,
+    #[serde(rename = "TEST")]
+    Test,
+    #[serde(rename = "ALL")]
+    All,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct VersionInformation {
     #[serde(rename = "JADE_VERSION")]
@@ -29,6 +39,8 @@ pub struct VersionInformation {
     pub board_type: String,
     #[serde(rename = "JADE_STATE")]
     pub device_state: DeviceState,
+    #[serde(rename = "JADE_NETWORKS")]
+    pub allowed_networks: Option<AllowedNetworks>,
     #[serde(rename = "JADE_CHAIN")]
     pub chain: Option<String>,
     #[serde(rename = "NEFRITA_HAS_TEMPORARY_WALLET")]

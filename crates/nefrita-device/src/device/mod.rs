@@ -17,7 +17,7 @@ pub use custom_pin_server::{CustomPinServer, CustomPinServerCheckError};
 #[cfg(feature = "debug-methods")]
 pub use debug_methods::DebugWalletKind;
 pub use unlock::UnlockOutcome;
-pub use version_information::{DeviceState, VersionInformation};
+pub use version_information::{AllowedNetworks, DeviceState, VersionInformation};
 
 pub struct Device<Connection> {
     connection: Connection,
