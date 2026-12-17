@@ -33,9 +33,12 @@ const walletAlreadyOnBoardMessage =
 
 const unknownCreationFailureMessage = "The board could not create or save the wallet.";
 
-function savedWalletMessage(pinServerUrl: string | null): string {
+function savedWalletMessage(pinServerUrl: string | null, throughTor: boolean): string {
   if (pinServerUrl === null) {
     return "The wallet is saved.";
+  }
+  if (throughTor) {
+    return `The wallet is saved, and its PIN is registered through Tor with the PIN server at ${pinServerUrl}.`;
   }
   return `The wallet is saved, and its PIN is registered with the PIN server at ${pinServerUrl}.`;
 }
@@ -83,7 +86,7 @@ export function WalletSetup({
         setWalletCreationProgress(idleWithoutFailure);
         onDeviceStateChange(
           walletCreation.deviceState,
-          savedWalletMessage(walletCreation.pinServerUrl),
+          savedWalletMessage(walletCreation.pinServerUrl, walletCreation.throughTor),
         );
         break;
       case "wallet-already-on-board":

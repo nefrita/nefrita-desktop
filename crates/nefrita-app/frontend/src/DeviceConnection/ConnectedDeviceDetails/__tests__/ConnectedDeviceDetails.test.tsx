@@ -23,6 +23,7 @@ const lockedDevice: ConnectedDevice = {
   firmwareVersion: "1.0.36",
   boardType: "M5StickCPlus2",
   deviceState: "locked",
+  fixedNetwork: null,
 };
 
 const uninitializedDevice: ConnectedDevice = { ...lockedDevice, deviceState: "uninitialized" };
@@ -38,12 +39,14 @@ const savedWallet: WalletCreation = {
   outcome: "saved",
   deviceState: "ready",
   pinServerUrl: "http://localhost:8097",
+  throughTor: false,
 };
 
 const cancelledCreation: WalletCreation = {
   outcome: "creation-cancelled",
   deviceState: "uninitialized",
   pinServerUrl: null,
+  throughTor: false,
 };
 
 const savedWalletMessage =

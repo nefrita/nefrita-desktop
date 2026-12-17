@@ -31,12 +31,14 @@ const savedWallet: WalletCreation = {
   outcome: "saved",
   deviceState: "ready",
   pinServerUrl: "http://localhost:8097",
+  throughTor: false,
 };
 
 const walletAlreadyOnBoard: WalletCreation = {
   outcome: "wallet-already-on-board",
   deviceState: "locked",
   pinServerUrl: null,
+  throughTor: false,
 };
 
 const buttonsAndTextsByDeviceState: [ConnectedDeviceState, string, string][] = [
@@ -165,6 +167,21 @@ test("says only that the wallet is saved when no PIN server was named", async ()
   );
 });
 
+test("says that the PIN of the saved wallet was registered through Tor", async () => {
+  const onDeviceStateChange = vi.fn();
+  mockWalletSetupCommands({
+    answerCreation: () => Promise.resolve({ ...savedWallet, throughTor: true }),
+  });
+  renderWalletSetup({ onDeviceStateChange });
+  pressCreateTheWallet();
+  await waitFor(() =>
+    expect(onDeviceStateChange).toHaveBeenCalledWith(
+      "ready",
+      "The wallet is saved, and its PIN is registered through Tor with the PIN server at http://localhost:8097.",
+    ),
+  );
+});
+
 test("reports the new state with a wallet that was already on the board", async () => {
   const onDeviceStateChange = vi.fn();
   mockWalletSetupCommands({ answerCreation: () => Promise.resolve(walletAlreadyOnBoard) });
@@ -182,6 +199,7 @@ test.each(statesAndMessagesByCancellation)(
       outcome: creationOutcome,
       deviceState: deviceStateAfterCreation,
       pinServerUrl: null,
+      throughTor: false,
     };
     const onDeviceStateChange = vi.fn();
     mockWalletSetupCommands({ answerCreation: () => Promise.resolve(cancelledCreation) });
@@ -243,6 +261,7 @@ test("keeps the creation message while the details are entered and drops it once
     outcome: "creation-cancelled",
     deviceState: "uninitialized",
     pinServerUrl: null,
+    throughTor: false,
   };
   mockWalletSetupCommands({
     answerCreation: () => Promise.resolve(cancelledCreation),

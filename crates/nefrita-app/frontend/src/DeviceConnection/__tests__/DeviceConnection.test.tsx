@@ -22,6 +22,7 @@ const lockedDevice: ConnectedDevice = {
   firmwareVersion: "1.0.36",
   boardType: "M5StickCPlus2",
   deviceState: "locked",
+  fixedNetwork: null,
 };
 
 const unlockedSavedWallet: UnlockAttempt = { outcome: "unlocked", deviceState: "ready" };
