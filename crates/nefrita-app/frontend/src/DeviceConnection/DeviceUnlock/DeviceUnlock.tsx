@@ -3,16 +3,16 @@ import type { ConnectedDeviceState } from "../../bindings/ConnectedDeviceState";
 import type { DeviceUnlockError } from "../../bindings/DeviceUnlockError";
 import type { UnlockAttempt } from "../../bindings/UnlockAttempt";
 import type { UnlockStep } from "../../bindings/UnlockStep";
+import { commandFailureMessage } from "../../commandFailureMessage";
 import { logoutDevice, unlockDevice } from "../../commands/deviceUnlock";
 import {
-  commandFailureMessage,
   commandInterruptedMessage,
   connectionLostMessage,
   deviceNotRecognizedMessage,
   noConnectedDeviceMessage,
   settingsUnreadableMessage,
   torProxyUnreachableMessage,
-} from "../commandFailureMessage";
+} from "../sharedFailureMessages";
 
 type WalletSessionProgress =
   | { stage: "idle"; failureMessage: string | null }

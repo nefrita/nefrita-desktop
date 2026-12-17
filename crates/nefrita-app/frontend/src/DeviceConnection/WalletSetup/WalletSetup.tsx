@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { ConnectedDeviceState } from "../../bindings/ConnectedDeviceState";
 import type { WalletCreation } from "../../bindings/WalletCreation";
+import { commandFailureMessage } from "../../commandFailureMessage";
 import { createWallet } from "../../commands/walletCreation";
-import { commandFailureMessage } from "../commandFailureMessage";
 import { unlockErrorMessages, unlockStepTexts } from "../DeviceUnlock";
 import { PinServerChoice, type PinServerChoiceStatus } from "./PinServerChoice";
 

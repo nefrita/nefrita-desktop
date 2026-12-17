@@ -1,16 +1,16 @@
 import { useState } from "react";
 import type { CustomPinServerDetails } from "../../../bindings/CustomPinServerDetails";
 import type { PinServerChoiceError } from "../../../bindings/PinServerChoiceError";
+import { commandFailureMessage } from "../../../commandFailureMessage";
 import { resetPinServer, setCustomPinServer } from "../../../commands/pinServerChoice";
 import {
-  commandFailureMessage,
   commandInterruptedMessage,
   connectionLostMessage,
   deviceNotRecognizedMessage,
   noConnectedDeviceMessage,
   settingsUnreadableMessage,
   torProxyUnreachableMessage,
-} from "../../commandFailureMessage";
+} from "../../sharedFailureMessages";
 import {
   type CustomPinServerFieldError,
   CustomPinServerForm,
