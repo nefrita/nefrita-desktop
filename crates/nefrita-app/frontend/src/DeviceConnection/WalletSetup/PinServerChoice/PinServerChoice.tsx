@@ -8,6 +8,8 @@ import {
   connectionLostMessage,
   deviceNotRecognizedMessage,
   noConnectedDeviceMessage,
+  settingsUnreadableMessage,
+  torProxyUnreachableMessage,
 } from "../../commandFailureMessage";
 import {
   type CustomPinServerFieldError,
@@ -47,7 +49,7 @@ const pinServerOnTheBoardText =
   "To check it on the board, press a button on its first screen as it powers on. In the menu that opens, go to Blind Oracle and then Settings: it shows the PIN server, or “Custom Oracle not set” when the board uses Nefrita's.";
 
 const detailsComparisonText =
-  "The app checks that your PIN server answers, and then the board shows its details. Before you confirm them on the board, check that the URL and the whole public key are the ones your PIN server printed.";
+  "The app checks that your PIN server answers, which can take up to two minutes through Tor, and then the board shows its details. Before you confirm them on the board, check that the URL and the whole public key are the ones your PIN server printed.";
 
 const certificateComparisonText =
   "The board also shows a hash of the certificate: check that it is the SHA-256 hash of your certificate file.";
@@ -60,13 +62,17 @@ const customPinServerChosenMessage = "The board will use your PIN server.";
 const nefritaPinServerChosenMessage = "The board uses Nefrita's PIN server again.";
 
 const generalErrorMessages: Record<GeneralChoiceError, string> = {
+  "settings-unreadable": settingsUnreadableMessage,
   "no-connected-device": noConnectedDeviceMessage,
   "connection-lost": connectionLostMessage,
   "declined-on-board": "The change was declined on the board, so nothing changed.",
   "pin-server-unreachable":
     "The app could not reach the PIN server. Check its URL, that it is running and, if you sent a certificate, that it is the one of the server.",
   "pin-server-needs-tor":
-    "This PIN server can only be reached through Tor, and the app does not use Tor yet.",
+    "This PIN server can only be reached through Tor. Turn on Tor in Settings and send it again.",
+  "pin-server-without-onion-url":
+    "Tor is on, and this PIN server has no onion URL. Add its onion URL, or turn off Tor in Settings.",
+  "tor-proxy-unreachable": torProxyUnreachableMessage,
   "device-rejected-details": "The board did not accept the change.",
   "device-not-recognized": deviceNotRecognizedMessage,
   "command-interrupted": commandInterruptedMessage,
