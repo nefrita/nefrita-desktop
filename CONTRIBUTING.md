@@ -10,7 +10,7 @@
 
 Each domain of a crate lives in its own folder, with a `mod.rs` that declares its modules and what they export. The unit tests of a module go in their own `tests.rs`: `message.rs` declares `#[cfg(test)] mod tests;`, and its tests live in `message/tests.rs`. A file, code or tests, should stay around 300 lines at most; when one gets close, look for a second responsibility and move it to its own file.
 
-The frontend, in `crates/nefrita-app/frontend/src`, is organized by view. Each view has its own folder, named in PascalCase like its components, with an `index.ts` that exports them; its tests go in `__tests__/`, in files ending in `.test.tsx`, or in `.test.ts` when they have no JSX, and its hooks and translations, when it has them, in `hooks/` and `locales/`. A view with several sections has a subfolder per section, laid out the same way, and a section can have sections of its own. Inside a view, files import each other directly, and the rest of the app imports the view through its `index.ts`; a view imports each of its sections the same way, through the section's `index.ts`, and so does a section that uses what another section exports. What belongs to the whole view, rather than to one of its sections, goes in a module at the root of the view folder. The typed calls to the commands of the app live in `commands/`, one module per Rust domain, because several views can share them. The root of `src/` keeps what belongs to the whole app (`main.tsx`, `App.tsx` and `styles.css`) and `bindings/`, the TypeScript types that `cargo test` generates from Rust. For example, `DeviceConnection/` holds `DeviceConnection.tsx`, its `index.ts` and `__tests__/DeviceConnection.test.tsx`; `commandFailureMessage.ts`, which turns the failure of a command into the message that the view and its sections show, with its test in `__tests__/`; and a subfolder for each of its four sections, `BoardPortList/`, `ConnectedDeviceDetails/`, `DeviceUnlock/` and `WalletSetup/`, each with its component, its `index.ts` and its `__tests__/`. `WalletSetup/` has a section of its own, `PinServerChoice/`, which has another, `CustomPinServerForm/`. `WalletSetup/` also reuses the step texts and the error messages that `DeviceUnlock/` exports. The modules of `commands/` hold the calls of the Rust modules of the same name: `boardPorts.ts`, `deviceConnection.ts`, `deviceUnlock.ts`, `pinServerChoice.ts` and `walletCreation.ts`, those of `board_ports`, `device_connection`, `device_unlock`, `pin_server_choice` and `wallet_creation`.
+The frontend, in `crates/nefrita-app/frontend/src`, is organized by view. Each view has its own folder, named in PascalCase like its components, with an `index.ts` that exports them; its tests go in `__tests__/`, in files ending in `.test.tsx`, or in `.test.ts` when they have no JSX, and its hooks and translations, when it has them, in `hooks/` and `locales/`. A view with several sections has a subfolder per section, laid out the same way, and a section can have sections of its own. Inside a view, files import each other directly, and the rest of the app imports the view through its `index.ts`; a view imports each of its sections the same way, through the section's `index.ts`, and so does a section that uses what another section exports. What belongs to the whole view, rather than to one of its sections, goes in a module at the root of the view folder. The typed calls to the commands of the app live in `commands/`, one module per Rust domain, because several views can share them. The root of `src/` keeps what belongs to the whole app: `main.tsx`, `App.tsx`, `styles.css` and `commandFailureMessage.ts`, which turns the failure of a command into the message that a view shows, with their tests in `__tests__/`; and `bindings/`, the TypeScript types that `cargo test` generates from Rust. For example, `DeviceConnection/` holds `DeviceConnection.tsx`, its `index.ts` and `__tests__/DeviceConnection.test.tsx`; `sharedFailureMessages.ts`, the failure messages that the view and several of its sections show; and a subfolder for each of its four sections, `BoardPortList/`, `ConnectedDeviceDetails/`, `DeviceUnlock/` and `WalletSetup/`, each with its component, its `index.ts` and its `__tests__/`. `WalletSetup/` has a section of its own, `PinServerChoice/`, which has another, `CustomPinServerForm/`. `WalletSetup/` also reuses the step texts and the error messages that `DeviceUnlock/` exports. `Settings/`, a view without sections, holds `Settings.tsx`, its `index.ts` and `__tests__/Settings.test.tsx`. The modules of `commands/` hold the calls of the Rust modules of the same name: `appSettings.ts`, `boardPorts.ts`, `deviceConnection.ts`, `deviceUnlock.ts`, `pinServerChoice.ts` and `walletCreation.ts`, those of `app_settings`, `board_ports`, `device_connection`, `device_unlock`, `pin_server_choice` and `wallet_creation`.
 
 ### Adding a command
 
@@ -139,7 +139,7 @@ pnpm tauri dev
 
 This starts the Vite development server, compiles the app in debug mode and opens its window. A change in the frontend reaches the window right away, through Vite, and a change in Rust makes the CLI rebuild and restart the app; `crates/nefrita-app/.taurignore` keeps the frontend out of what the CLI watches. The window opens on a welcome, and "Connect a board" lists the boards plugged in by USB, with their port, chip, product and serial number; a button searches again. "Connect" on a board makes the app list the boards again and open its port only if it is still on the list; then the app checks that the firmware is XBT and shows the firmware version, the board type and the state. "Disconnect" closes the port and goes back to the list. While a board is connected, the window checks every 2 seconds that its port is still on the list, and when the board is unplugged, it goes back to the list and says so. In debug builds, right-clicking the page opens a menu with the web inspector.
 
-Below the details, the app offers what the state of the board allows. It creates, saves and unlocks wallets on `xbt-testnet4` through the PIN server of the board, which in XBT development builds is the development one unless you give it a custom one (see "Using a custom PIN server"), so first run the `local-pinserver` of "What you need", in "Manual tests with a board":
+Below the details, the app offers what the state of the board allows. It creates, saves and unlocks wallets on the network of Settings, unless the board is set to one network: then it uses that one, and the details show it as "Network". It works through the PIN server of the board, which in XBT development builds is the development one unless you give it a custom one (see "Using a custom PIN server"), so first run the `local-pinserver` of "What you need", in "Manual tests with a board":
 
 - **Locked:** "Unlock" asks for the PIN on the board, shows each step of the exchange with the PIN server, and then shows the new state, or that the board refused the PIN. After a wrong PIN, the board shows `Incorrect PIN!` until you press its button, and the app waits as long as that takes. "Disconnect" stays hidden while the app unlocks: to stop an unlock, cancel the PIN entry on the board or unplug it.
 - **Unlocked:** "Log out" locks a saved wallet.
@@ -149,7 +149,7 @@ Below the details, the app offers what the state of the board allows. It creates
   - **Create or save:** "Create the wallet", or "Save the wallet" when the wallet is not saved, asks you to follow the board, which guides you through creating or recovering the wallet and choosing its PIN, or only through the PIN. The app shows each step of the exchange with the PIN server and then, above "Log out", that the wallet is saved and the URL of the PIN server that registered its PIN. If you leave the creation on the board, the board stays without a wallet; if you cancel the PIN, the wallet stays on the board without being saved, ready for "Save the wallet".
   - "Disconnect" stays hidden while the board waits for you. The key pair of the development PIN server is public: a wallet created with it is only for testing, and must never hold real funds.
 
-The app has eight commands of its own, `search_board_ports`, `connect_device`, `disconnect_device`, `unlock_device`, `logout_device`, `set_custom_pin_server`, `reset_pin_server` and `create_wallet`, and `crates/nefrita-app/capabilities/main-window.json` gives the main window those eight alone, with no permission of the Tauri core. `unlock_device` and `create_wallet` report their steps through a channel that the page passes to them, and a channel needs no permission.
+The app has ten commands of its own, `search_board_ports`, `connect_device`, `disconnect_device`, `unlock_device`, `logout_device`, `set_custom_pin_server`, `reset_pin_server`, `create_wallet`, `read_settings` and `save_settings`, and `crates/nefrita-app/capabilities/main-window.json` gives the main window those ten alone, with no permission of the Tauri core. `unlock_device` and `create_wallet` report their steps through a channel that the page passes to them, and a channel needs no permission.
 
 In development the page comes from the Vite development server, with the content security policy of `vite.config.ts`: Tauri only applies the one in `tauri.conf.json` to the pages it serves itself. A plain `cargo run --package nefrita-app` also loads the page from `http://localhost:5173`, so it only shows it while the Vite development server is running.
 
@@ -166,6 +166,24 @@ cargo run --release --package nefrita-app --features tauri/custom-protocol
 ```
 
 `tauri/custom-protocol` is the feature that the Tauri CLI adds to its release builds, and cargo needs it explicitly. Without it, even a release build loads the page from the Vite development server, and the window stays blank when that server is not running. Both commands use the `frontend/dist` of the last `pnpm build`, so run it again after changing the frontend.
+
+### Settings
+
+The "Settings" button, at the top of the window, opens Settings in place of the current view, which stays as it was until "Back" returns to it. The button is hidden while Settings is open and while the board waits for you. "Save" checks the settings, and the app uses them from then on:
+
+- **Send the PIN server requests through Tor:** off by default. When it is on, the unlock, the wallet creation and the check of a custom PIN server only use the onion URL of the PIN server, through the Tor SOCKS proxy; if the server has no onion URL, or Tor does not answer, they stop and say so instead of using the normal URL. See "Unlocking through Tor".
+- **Tor SOCKS proxy address:** an IP address and a port, `127.0.0.1:9050` by default, the port of the Tor service; Tor Browser and arti use `127.0.0.1:9150`.
+- **Network:** XBT or XBT testnet4. A board that is set to one network keeps it, and the app uses the network of the board; XBT development builds allow every network, so the app uses the one of Settings.
+
+The app keeps them in `settings.json`, in its configuration folder, which debug and release builds share. The Linux and Windows paths follow the configuration folder of Tauri and have not been tried yet:
+
+| System | File |
+| --- | --- |
+| macOS | `~/Library/Application Support/org.nefrita.desktop/settings.json` |
+| Linux | `~/.config/org.nefrita.desktop/settings.json`, or under `$XDG_CONFIG_HOME` when it is set |
+| Windows | `%APPDATA%\org.nefrita.desktop\settings.json` |
+
+Without the file, the app uses the default settings: Tor off, `127.0.0.1:9050`, and XBT testnet4 in debug builds or XBT in release builds. When the file cannot be read, Settings says so and shows the default settings, and the app does not talk to the PIN server until you save them.
 
 ### Using a custom PIN server
 
@@ -268,7 +286,7 @@ If a test fails, `docker logs` with the name of a container (`libjade-daemon`, `
 
 ## Manual tests with a board
 
-The example program `crates/nefrita-device/examples/unlock_over_usb.rs` talks to a real board over USB without the app: it finds the board, checks that its firmware is XBT, prints its version and state, and unlocks it through the PIN server. It is a development tool: it tests `nefrita-device` on its own, which tells whether a failure comes from the crate or from the app; it connects, with `--port`, to a board whose chip is not on the list, which the app does not do; and until the app does it, it is the way to unlock through Tor.
+The example program `crates/nefrita-device/examples/unlock_over_usb.rs` talks to a real board over USB without the app: it finds the board, checks that its firmware is XBT, prints its version and state, and unlocks it through the PIN server. It is a development tool: it tests `nefrita-device` on its own, which tells whether a failure comes from the crate or from the app, and it connects, with `--port`, to a board whose chip is not on the list, which the app does not do.
 
 ### What you need
 
@@ -319,12 +337,12 @@ The key pair of the development PIN server is public: a wallet created with it i
 
 ### Unlocking through Tor
 
-With `--tor-proxy`, the example program sends the PIN server requests through the SOCKS proxy of a Tor that is already running. Then it only uses the onion URL that the board offers: if the board has none, or Tor does not answer, the unlock fails instead of using the normal URL. XBT development builds have no onion URL, so this test gives the board one, from an onion service of your own that forwards to the `local-pinserver`.
+The app, with Tor on in Settings, and the example program, with `--tor-proxy`, send the PIN server requests through the SOCKS proxy of a Tor that is already running. Then they only use the onion URL that the board offers: if the board has none, or Tor does not answer, the unlock fails instead of using the normal URL. XBT development builds have no onion URL, so this test gives the board one, from an onion service of your own that forwards to the `local-pinserver`.
 
 Besides the board and the `local-pinserver` of "What you need", the test needs:
 
 - Tor. On macOS, install it with Homebrew: `brew install tor`. On Linux, follow the [installation guide of the Tor Project](https://support.torproject.org/little-t-tor/getting-started/installing/); this test has not been tried on Linux yet. Port 9050 must be free: if another Tor already uses it, stop it first, for example with `brew services stop tor`.
-- jadepy, the Python client of the firmware repository, to give the board the onion URL: run `pip install .` from the root of that repository, in the virtual environment of "What you need".
+- jadepy, the Python client of the firmware repository, to give the board the onion URL and to remove it at the end: run `pip install .` from the root of that repository, in the virtual environment of "What you need".
 
 Start Tor in a terminal of its own and leave it running. It keeps its configuration, its working data and the onion service in `~/.nefrita-tor-test`, and it is ready when it prints `Bootstrapped 100% (done): Done`:
 
@@ -351,7 +369,15 @@ python set_jade_pinserver.py --serialport "$board_port" --set-url http://localho
 
 The board shows both URLs and the public key of the development PIN server; the onion URL may not fit on the screen. Confirm them within two minutes, the time the script waits for the board. The public key is the one the board already uses, so the firmware accepts the change and keeps the wallet. The warning of the script about Bluetooth does not matter over USB.
 
-Then, from the root of this repository, unlock through Tor:
+On a board without a saved wallet, the app can give it the onion instead of the script. With Tor on in Settings, choose "Use my own PIN server" and enter `http://localhost:8096` as the URL; `http://` followed by the host name in `~/.nefrita-tor-test/onion-service/hostname` as the onion URL; and the public key of the development PIN server in hexadecimal, which this prints from the root of the firmware repository:
+
+```bash
+od -An -tx1 -v xbt_pinserver_public_key.pub | tr -d ' \n'; echo
+```
+
+The app checks the server through Tor before the board shows the details. On the board, check that both URLs and the key are the ones above, and confirm; then "Create the wallet" registers the PIN through Tor.
+
+Then unlock through Tor. From the app, turn on "Send the PIN server requests through Tor" in Settings, keep `127.0.0.1:9050` and save; connect the board, press "Log out" if it is unlocked, then press "Unlock" and enter the PIN on the board, and `docker logs --tail 3 local-pinserver` shows `/get_pin`. With the example program, from the root of this repository:
 
 ```bash
 cargo run --package nefrita-device --example unlock_over_usb -- --port "$board_port" \
@@ -361,9 +387,9 @@ docker logs --tail 3 local-pinserver
 
 The program prints `Sending the PIN server requests through the Tor SOCKS proxy at 127.0.0.1:9050` before the unlock, and `docker logs` shows the request. A new onion can take a while to be reachable: if the board asks `Failed communicating with Oracle - retry ?`, choose to retry. The server logs every request, but Tor and a direct connection reach it from the same computer, so its log does not tell them apart.
 
-To check that the unlock never falls back to the normal URL, stop Tor with Ctrl+C in its terminal, lock the board again (see the `Ready` state above), and run the same two commands. When the board asks to retry, choose not to: the program ends with `the PIN server exchange failed: the Tor SOCKS proxy does not answer at 127.0.0.1:9050`, and `docker logs` shows no new request. Without `--tor-proxy`, the board still unlocks through `http://localhost:8096`: the program only uses the onion through Tor.
+To check that the unlock never falls back to the normal URL, stop Tor with Ctrl+C in its terminal, lock the board again (see the `Ready` state above), and run the same two commands. When the board asks to retry, choose not to: the program ends with `the PIN server exchange failed: the Tor SOCKS proxy does not answer at 127.0.0.1:9050`, and `docker logs` shows no new request. Without `--tor-proxy`, the board still unlocks through `http://localhost:8096`: the program only uses the onion through Tor. In the app, "Unlock" ends the same way: when the board asks to retry, choose not to, and the app says "Tor does not answer at the address in Settings. Start Tor, or check its address in Settings.", with no new request in `docker logs`. With Tor off in Settings, the board unlocks through `http://localhost:8096` again.
 
-Tor keeps the same onion while `~/.nefrita-tor-test` exists, so `tor -f ~/.nefrita-tor-test/configuration` brings it back for later tests. When you no longer need it, stop Tor, reset the PIN server details of the board to those of its firmware, confirming on the board, and delete the directory. Otherwise the board keeps offering an onion that no longer exists, and an unlock through Tor fails without saying why. Run these commands from the root of the firmware repository, with `board_port` set as in "What you need":
+Tor keeps the same onion while `~/.nefrita-tor-test` exists, so `tor -f ~/.nefrita-tor-test/configuration` brings it back for later tests. When you no longer need it, stop Tor, turn off Tor in Settings, reset the PIN server details of the board to those of its firmware, confirming on the board, and delete the directory. Otherwise the board keeps offering an onion that no longer exists, and an unlock through Tor fails without saying why. Run these commands from the root of the firmware repository, with `board_port` set as in "What you need":
 
 ```bash
 source ~/.venvs/nefrita-board-tools/bin/activate
