@@ -12,6 +12,8 @@ use nefrita_device::{
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use crate::app_settings::{SettingsNetwork, fixed_network};
+
 const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
@@ -27,6 +29,7 @@ pub struct ConnectedDevice {
     firmware_version: String,
     board_type: String,
     device_state: ConnectedDeviceState,
+    fixed_network: Option<SettingsNetwork>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -125,6 +128,7 @@ impl ConnectedDevice {
             firmware_version: version_information.firmware_version,
             board_type: version_information.board_type,
             device_state,
+            fixed_network: fixed_network(version_information.allowed_networks),
         }
     }
 }
