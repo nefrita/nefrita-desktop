@@ -1,3 +1,5 @@
+mod network_choice;
+mod pin_server_route;
 mod settings_file;
 #[cfg(test)]
 mod temporary_directory;
@@ -10,6 +12,8 @@ use nefrita_device::Network;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+pub(crate) use network_choice::{fixed_network, unlock_network};
+pub(crate) use pin_server_route::pin_server_for;
 use settings_file::{read_settings_file, write_settings_file};
 
 const SETTINGS_FILE_NAME: &str = "settings.json";
@@ -18,7 +22,7 @@ const DEFAULT_TOR_SOCKS_PROXY_ADDRESS: SocketAddr =
     SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), TOR_SERVICE_PORT);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-struct AppSettings {
+pub(crate) struct AppSettings {
     tor: TorSettings,
     network: SettingsNetwork,
 }
@@ -110,6 +114,13 @@ impl SettingsSlot {
         }
     }
 
+    pub fn usable_settings(&self) -> Option<AppSettings> {
+        match *self.lock_loaded_settings() {
+            LoadedSettings::Usable(app_settings) => Some(app_settings),
+            LoadedSettings::Unreadable => None,
+        }
+    }
+
     fn reading(&self) -> SettingsReading {
         match *self.lock_loaded_settings() {
             LoadedSettings::Usable(app_settings) => SettingsReading {
@@ -138,6 +149,16 @@ impl SettingsSlot {
         self.loaded_settings
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl AppSettings {
+    pub fn network(&self) -> SettingsNetwork {
+        self.network
+    }
+
+    pub fn tor_enabled(&self) -> bool {
+        self.tor.enabled
     }
 }
 

@@ -184,6 +184,28 @@ fn without_a_configuration_directory_the_default_settings_are_used_and_saving_fa
 }
 
 #[test]
+fn the_slot_gives_its_settings_only_when_they_are_usable() {
+    let usable_settings_by_loaded_settings = [
+        (
+            LoadedSettings::Usable(tor_browser_settings()),
+            Some(tor_browser_settings()),
+        ),
+        (LoadedSettings::Unreadable, None),
+    ];
+    for (loaded_settings, expected_usable_settings) in usable_settings_by_loaded_settings {
+        let settings_slot = SettingsSlot {
+            settings_file: None,
+            loaded_settings: Mutex::new(loaded_settings),
+        };
+        assert_eq!(
+            settings_slot.usable_settings(),
+            expected_usable_settings,
+            "{loaded_settings:?}"
+        );
+    }
+}
+
+#[test]
 fn settings_details_use_the_field_names_that_typescript_sends_and_reads() {
     let details_json = json!({
         "torEnabled": true,
