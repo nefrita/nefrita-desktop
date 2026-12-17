@@ -2,15 +2,15 @@ import { useCallback, useState } from "react";
 import type { ConnectedDevice } from "../bindings/ConnectedDevice";
 import type { ConnectedDeviceState } from "../bindings/ConnectedDeviceState";
 import type { DeviceConnectionError } from "../bindings/DeviceConnectionError";
+import { commandFailureMessage } from "../commandFailureMessage";
 import { connectDevice, disconnectDevice } from "../commands/deviceConnection";
 import { BoardPortList } from "./BoardPortList";
 import { ConnectedDeviceDetails } from "./ConnectedDeviceDetails";
 import {
-  commandFailureMessage,
   commandInterruptedMessage,
   connectionLostMessage,
   deviceNotRecognizedMessage,
-} from "./commandFailureMessage";
+} from "./sharedFailureMessages";
 
 type ConnectionProgress =
   | { stage: "choosing"; failureMessage: string | null }
@@ -40,7 +40,11 @@ const unknownDisconnectionFailureMessage = "The board could not be disconnected.
 
 const unpluggedMessage = "The board was unplugged.";
 
-export function DeviceConnection() {
+export function DeviceConnection({
+  onBoardWaitingChange,
+}: {
+  onBoardWaitingChange: (boardWaiting: boolean) => void;
+}) {
   const [connectionProgress, setConnectionProgress] = useState<ConnectionProgress>(choosingABoard);
 
   async function connectToPort(portName: string) {
@@ -112,6 +116,7 @@ export function DeviceConnection() {
           onDisconnect={() => disconnectAndChooseAgain(null)}
           onUnplugged={disconnectAfterUnplugging}
           onDeviceStateChange={updateConnectedDeviceState}
+          onBoardWaitingChange={onBoardWaitingChange}
         />
       );
   }
