@@ -9,6 +9,12 @@ export const deviceNotRecognizedMessage =
 
 export const commandInterruptedMessage = "The app stopped before it finished talking to the board.";
 
+export const settingsUnreadableMessage =
+  "The app could not read its settings file. Open Settings, check the settings and save them.";
+
+export const torProxyUnreachableMessage =
+  "Tor does not answer at the address in Settings. Start Tor, or check its address in Settings.";
+
 export function isCommandError<CommandError extends string>(
   commandFailure: unknown,
   errorMessages: Record<CommandError, string>,

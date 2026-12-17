@@ -10,6 +10,8 @@ import {
   connectionLostMessage,
   deviceNotRecognizedMessage,
   noConnectedDeviceMessage,
+  settingsUnreadableMessage,
+  torProxyUnreachableMessage,
 } from "../commandFailureMessage";
 
 type WalletSessionProgress =
@@ -51,17 +53,22 @@ const possiblyTemporaryWalletLogoutConfirmation =
   "If this wallet is temporary, logging out erases it. To use it again, you have to enter its recovery phrase on the board.";
 
 export const unlockErrorMessages: Record<DeviceUnlockError, string> = {
+  "settings-unreadable": settingsUnreadableMessage,
   "no-connected-device": noConnectedDeviceMessage,
   "connection-lost": connectionLostMessage,
   "device-not-answering":
     "The board did not answer in time. If it shows a menu or a message, go back to its main screen and try again.",
   "pin-entry-cancelled": "The PIN entry was cancelled on the board.",
   "network-mismatch":
-    "The board is set to another network than the app, which unlocks on testnet. Change the network in the board's settings.",
+    "The board is set to another network than the one the app used. Connect the board again and retry.",
   "temporary-wallet-in-use": "The temporary wallet of the board is in use by another connection.",
   "pin-server-exchange-failed":
     "The exchange with the PIN server failed. Check that the server is running and try again.",
-  "pin-server-needs-tor": "The PIN server of the board can only be reached through Tor.",
+  "pin-server-needs-tor":
+    "The PIN server of the board can only be reached through Tor. Turn on Tor in Settings.",
+  "pin-server-without-onion-url":
+    "Tor is on, and the PIN server of the board has no onion URL. Turn off Tor in Settings, or give the board a PIN server with an onion URL.",
+  "tor-proxy-unreachable": torProxyUnreachableMessage,
   "pin-server-misconfigured": "The PIN server set on the board is not valid.",
   "unsupported-pin-server-request":
     "The board asked for a PIN server request that the app does not support.",

@@ -39,6 +39,10 @@ const refusedPinThatErasedTheWallet: UnlockAttempt = {
 };
 
 const messagesByUnlockError: [DeviceUnlockError, string][] = [
+  [
+    "settings-unreadable",
+    "The app could not read its settings file. Open Settings, check the settings and save them.",
+  ],
   ["no-connected-device", "The app is no longer connected to the board. Connect it again."],
   ["connection-lost", "The connection to the board was lost. Check the cable and try again."],
   [
@@ -48,14 +52,25 @@ const messagesByUnlockError: [DeviceUnlockError, string][] = [
   ["pin-entry-cancelled", "The PIN entry was cancelled on the board."],
   [
     "network-mismatch",
-    "The board is set to another network than the app, which unlocks on testnet. Change the network in the board's settings.",
+    "The board is set to another network than the one the app used. Connect the board again and retry.",
   ],
   ["temporary-wallet-in-use", "The temporary wallet of the board is in use by another connection."],
   [
     "pin-server-exchange-failed",
     "The exchange with the PIN server failed. Check that the server is running and try again.",
   ],
-  ["pin-server-needs-tor", "The PIN server of the board can only be reached through Tor."],
+  [
+    "pin-server-needs-tor",
+    "The PIN server of the board can only be reached through Tor. Turn on Tor in Settings.",
+  ],
+  [
+    "pin-server-without-onion-url",
+    "Tor is on, and the PIN server of the board has no onion URL. Turn off Tor in Settings, or give the board a PIN server with an onion URL.",
+  ],
+  [
+    "tor-proxy-unreachable",
+    "Tor does not answer at the address in Settings. Start Tor, or check its address in Settings.",
+  ],
   ["pin-server-misconfigured", "The PIN server set on the board is not valid."],
   [
     "unsupported-pin-server-request",
