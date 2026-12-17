@@ -1,14 +1,13 @@
 use nefrita_device::{
-    Device, DeviceError, ErrorReplyKind, HttpPinServer, Network, PinServer, PinServerError,
-    PinServerPayload, PinServerRequest, SerialConnection, UnlockOutcome, VersionInformation,
+    Device, DeviceError, ErrorReplyKind, PinServer, PinServerError, PinServerPayload,
+    PinServerRequest, SerialConnection, UnlockOutcome, VersionInformation,
 };
 use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 
+use crate::app_settings::{AppSettings, SettingsSlot, pin_server_for, unlock_network};
 use crate::device_connection::{ConnectedDeviceSlot, ConnectedDeviceState};
-
-pub(crate) const UNLOCK_NETWORK: Network = Network::XbtTestnet4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
@@ -39,6 +38,7 @@ pub enum UnlockAttemptOutcome {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "kebab-case")]
 pub enum DeviceUnlockError {
+    SettingsUnreadable,
     NoConnectedDevice,
     ConnectionLost,
     DeviceNotAnswering,
@@ -47,6 +47,8 @@ pub enum DeviceUnlockError {
     TemporaryWalletInUse,
     PinServerExchangeFailed,
     PinServerNeedsTor,
+    PinServerWithoutOnionUrl,
+    TorProxyUnreachable,
     PinServerMisconfigured,
     UnsupportedPinServerRequest,
     DeviceRejectedRequest,
@@ -65,10 +67,14 @@ pub async fn unlock_device(
     unlock_step_channel: Channel<UnlockStep>,
 ) -> Result<UnlockAttempt, DeviceUnlockError> {
     tauri::async_runtime::spawn_blocking(move || {
+        let app_settings = app_handle
+            .state::<SettingsSlot>()
+            .usable_settings()
+            .ok_or(DeviceUnlockError::SettingsUnreadable)?;
         app_handle
             .state::<ConnectedDeviceSlot>()
             .with_stored_device(|stored_device| {
-                attempt_unlock(stored_device, |unlock_step| {
+                attempt_unlock(stored_device, &app_settings, |unlock_step| {
                     report_unlock_step_to_page(&unlock_step_channel, unlock_step)
                 })
             })
@@ -117,9 +123,11 @@ impl From<UnlockOutcome> for UnlockAttemptOutcome {
 
 fn attempt_unlock(
     stored_device: &mut Device<SerialConnection>,
+    app_settings: &AppSettings,
     mut report_unlock_step: impl FnMut(UnlockStep),
 ) -> Result<UnlockAttempt, DeviceUnlockError> {
-    let attempt_outcome = unlock_reporting_steps(stored_device, &mut report_unlock_step)?;
+    let attempt_outcome =
+        unlock_reporting_steps(stored_device, app_settings, &mut report_unlock_step)?;
     let device_state = match attempt_outcome {
         UnlockAttemptOutcome::Unlocked => read_device_state(stored_device)?,
         UnlockAttemptOutcome::Refused => {
@@ -135,14 +143,19 @@ fn attempt_unlock(
 
 fn unlock_reporting_steps(
     stored_device: &mut Device<SerialConnection>,
+    app_settings: &AppSettings,
     report_unlock_step: impl FnMut(UnlockStep),
 ) -> Result<UnlockAttemptOutcome, DeviceUnlockError> {
+    let version_information = read_version_information(stored_device)?;
     let mut step_reporting_pin_server = StepReportingPinServer {
-        inner_pin_server: HttpPinServer::direct(),
+        inner_pin_server: pin_server_for(app_settings),
         report_unlock_step,
     };
     stored_device
-        .unlock(UNLOCK_NETWORK, &mut step_reporting_pin_server)
+        .unlock(
+            unlock_network(version_information.allowed_networks, app_settings.network()),
+            &mut step_reporting_pin_server,
+        )
         .map(UnlockAttemptOutcome::from)
         .map_err(|unlock_failure| unlock_error_from_device_failure(&unlock_failure))
 }
@@ -154,6 +167,16 @@ fn device_state_after_logout(
         .logout()
         .map_err(|logout_failure| unlock_error_from_device_failure(&logout_failure))?;
     read_device_state(stored_device)
+}
+
+pub(crate) fn read_version_information(
+    stored_device: &mut Device<SerialConnection>,
+) -> Result<VersionInformation, DeviceUnlockError> {
+    stored_device
+        .require_xbt_firmware()
+        .map_err(|version_request_failure| {
+            unlock_error_from_device_failure(&version_request_failure)
+        })
 }
 
 pub(crate) fn read_device_state(
@@ -231,14 +254,14 @@ fn unlock_error_from_rejection_kind(rejection_kind: ErrorReplyKind) -> DeviceUnl
 fn unlock_error_from_pin_server_failure(pin_server_failure: &PinServerError) -> DeviceUnlockError {
     match pin_server_failure {
         PinServerError::NoUsableUrl(_) => DeviceUnlockError::PinServerNeedsTor,
+        PinServerError::NoOnionUrl(_) => DeviceUnlockError::PinServerWithoutOnionUrl,
+        PinServerError::TorProxyUnreachable(_) => DeviceUnlockError::TorProxyUnreachable,
         PinServerError::InvalidUrl(_) | PinServerError::InvalidCertificate(_) => {
             DeviceUnlockError::PinServerMisconfigured
         }
         PinServerError::RequestFailed(_)
         | PinServerError::UnexpectedHttpStatus(_)
-        | PinServerError::MalformedReply(_)
-        | PinServerError::NoOnionUrl(_)
-        | PinServerError::TorProxyUnreachable(_) => DeviceUnlockError::PinServerExchangeFailed,
+        | PinServerError::MalformedReply(_) => DeviceUnlockError::PinServerExchangeFailed,
     }
 }
 

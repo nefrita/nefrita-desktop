@@ -8,8 +8,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use nefrita_device::{
-    CustomPinServer, DebugWalletKind, Device, DeviceError, HttpPinServer, Network, PinServer,
-    PinServerError, PinServerPayload, PinServerRequest, UnlockOutcome,
+    AllowedNetworks, CustomPinServer, DebugWalletKind, Device, DeviceError, HttpPinServer, Network,
+    PinServer, PinServerError, PinServerPayload, PinServerRequest, UnlockOutcome,
 };
 
 use crate::socks_proxy::{HostAndPort, TestSocksProxy, closed_proxy_address};
@@ -188,6 +188,19 @@ fn xbt_libjade_reports_the_xbt_chain() {
         .require_xbt_firmware()
         .expect("libjade_daemon should be an XBT build");
     assert_eq!(version_information.chain.as_deref(), Some("XBT"));
+}
+
+#[test]
+#[ignore = "needs libjade_daemon built with XBT, listening at NEFRITA_LIBJADE_ADDRESS"]
+fn xbt_libjade_allows_every_network() {
+    let mut device = connect_to_libjade();
+    let version_information = device
+        .require_xbt_firmware()
+        .expect("libjade_daemon should be an XBT build");
+    assert_eq!(
+        version_information.allowed_networks,
+        Some(AllowedNetworks::All)
+    );
 }
 
 #[test]

@@ -3,12 +3,12 @@ mod custom_pin_server_details;
 use std::iter;
 
 use nefrita_device::{
-    CustomPinServer, CustomPinServerCheckError, DeviceError, ErrorReplyKind, HttpPinServer,
-    PinServerError,
+    CustomPinServer, CustomPinServerCheckError, DeviceError, ErrorReplyKind, PinServerError,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use crate::app_settings::{AppSettings, SettingsSlot, pin_server_for};
 use crate::device_connection::ConnectedDeviceSlot;
 
 use custom_pin_server_details::{CustomPinServerDetails, checked_custom_pin_server};
@@ -17,6 +17,7 @@ use custom_pin_server_details::{CustomPinServerDetails, checked_custom_pin_serve
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "kebab-case")]
 pub enum PinServerChoiceError {
+    SettingsUnreadable,
     NoConnectedDevice,
     ConnectionLost,
     DeclinedOnBoard,
@@ -26,6 +27,8 @@ pub enum PinServerChoiceError {
     InvalidCertificate,
     PinServerUnreachable,
     PinServerNeedsTor,
+    PinServerWithoutOnionUrl,
+    TorProxyUnreachable,
     DeviceRejectedDetails,
     DeviceNotRecognized,
     CommandInterrupted,
@@ -37,8 +40,12 @@ pub async fn set_custom_pin_server(
     custom_pin_server_details: CustomPinServerDetails,
 ) -> Result<(), PinServerChoiceError> {
     tauri::async_runtime::spawn_blocking(move || {
+        let app_settings = app_handle
+            .state::<SettingsSlot>()
+            .usable_settings()
+            .ok_or(PinServerChoiceError::SettingsUnreadable)?;
         let custom_pin_server = checked_custom_pin_server(custom_pin_server_details)?;
-        check_reachability_of(&custom_pin_server)?;
+        check_reachability_of(&custom_pin_server, &app_settings)?;
         app_handle
             .state::<ConnectedDeviceSlot>()
             .with_stored_device(|stored_device| {
@@ -68,13 +75,16 @@ pub async fn reset_pin_server(app_handle: AppHandle) -> Result<(), PinServerChoi
     .map_err(|_| PinServerChoiceError::CommandInterrupted)?
 }
 
-fn check_reachability_of(custom_pin_server: &CustomPinServer) -> Result<(), PinServerChoiceError> {
+fn check_reachability_of(
+    custom_pin_server: &CustomPinServer,
+    app_settings: &AppSettings,
+) -> Result<(), PinServerChoiceError> {
     let pin_server_base_urls: Vec<String> = iter::once(&custom_pin_server.url)
         .chain(&custom_pin_server.onion_url)
         .cloned()
         .collect();
     let root_certificates: Vec<String> = custom_pin_server.certificate.iter().cloned().collect();
-    HttpPinServer::direct()
+    pin_server_for(app_settings)
         .check_reachability(&pin_server_base_urls, &root_certificates)
         .map_err(|reachability_failure| {
             choice_error_from_reachability_failure(&reachability_failure)
@@ -97,13 +107,13 @@ fn choice_error_from_reachability_failure(
 ) -> PinServerChoiceError {
     match reachability_failure {
         PinServerError::NoUsableUrl(_) => PinServerChoiceError::PinServerNeedsTor,
+        PinServerError::NoOnionUrl(_) => PinServerChoiceError::PinServerWithoutOnionUrl,
+        PinServerError::TorProxyUnreachable(_) => PinServerChoiceError::TorProxyUnreachable,
         PinServerError::InvalidUrl(_) => PinServerChoiceError::InvalidUrl,
         PinServerError::InvalidCertificate(_) => PinServerChoiceError::InvalidCertificate,
         PinServerError::RequestFailed(_)
         | PinServerError::UnexpectedHttpStatus(_)
-        | PinServerError::MalformedReply(_)
-        | PinServerError::NoOnionUrl(_)
-        | PinServerError::TorProxyUnreachable(_) => PinServerChoiceError::PinServerUnreachable,
+        | PinServerError::MalformedReply(_) => PinServerChoiceError::PinServerUnreachable,
     }
 }
 

@@ -22,7 +22,7 @@ const pinServerOnTheBoardText =
   "To check it on the board, press a button on its first screen as it powers on. In the menu that opens, go to Blind Oracle and then Settings: it shows the PIN server, or “Custom Oracle not set” when the board uses Nefrita's.";
 
 const detailsComparisonText =
-  "The app checks that your PIN server answers, and then the board shows its details. Before you confirm them on the board, check that the URL and the whole public key are the ones your PIN server printed.";
+  "The app checks that your PIN server answers, which can take up to two minutes through Tor, and then the board shows its details. Before you confirm them on the board, check that the URL and the whole public key are the ones your PIN server printed.";
 
 const certificateComparisonText =
   "The board also shows a hash of the certificate: check that it is the SHA-256 hash of your certificate file.";
@@ -37,6 +37,10 @@ const nefritaPinServerChosenMessage = "The board uses Nefrita's PIN server again
 const declinedOnBoardMessage = "The change was declined on the board, so nothing changed.";
 
 const messagesByGeneralError: [PinServerChoiceError, string][] = [
+  [
+    "settings-unreadable",
+    "The app could not read its settings file. Open Settings, check the settings and save them.",
+  ],
   ["no-connected-device", "The app is no longer connected to the board. Connect it again."],
   ["connection-lost", "The connection to the board was lost. Check the cable and try again."],
   ["declined-on-board", declinedOnBoardMessage],
@@ -46,7 +50,15 @@ const messagesByGeneralError: [PinServerChoiceError, string][] = [
   ],
   [
     "pin-server-needs-tor",
-    "This PIN server can only be reached through Tor, and the app does not use Tor yet.",
+    "This PIN server can only be reached through Tor. Turn on Tor in Settings and send it again.",
+  ],
+  [
+    "pin-server-without-onion-url",
+    "Tor is on, and this PIN server has no onion URL. Add its onion URL, or turn off Tor in Settings.",
+  ],
+  [
+    "tor-proxy-unreachable",
+    "Tor does not answer at the address in Settings. Start Tor, or check its address in Settings.",
   ],
   ["device-rejected-details", "The board did not accept the change."],
   [

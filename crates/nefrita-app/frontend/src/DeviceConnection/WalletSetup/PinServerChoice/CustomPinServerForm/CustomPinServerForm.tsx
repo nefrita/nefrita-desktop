@@ -1,7 +1,7 @@
 import { type SubmitEvent, useId } from "react";
 import type { CustomPinServerDetails } from "../../../../bindings/CustomPinServerDetails";
 import type { PinServerChoiceError } from "../../../../bindings/PinServerChoiceError";
-import { isCommandError } from "../../../commandFailureMessage";
+import { isCommandError } from "../../../../commandFailureMessage";
 
 export type CustomPinServerFieldError = Extract<
   PinServerChoiceError,

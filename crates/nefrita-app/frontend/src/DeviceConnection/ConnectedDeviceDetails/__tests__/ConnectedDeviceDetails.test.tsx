@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { BoardPort } from "../../../bindings/BoardPort";
 import type { ConnectedDevice } from "../../../bindings/ConnectedDevice";
 import type { ConnectedDeviceState } from "../../../bindings/ConnectedDeviceState";
+import type { SettingsNetwork } from "../../../bindings/SettingsNetwork";
 import type { UnlockAttempt } from "../../../bindings/UnlockAttempt";
 import type { WalletCreation } from "../../../bindings/WalletCreation";
 import { ConnectedDeviceDetails, portCheckIntervalMilliseconds } from "../ConnectedDeviceDetails";
@@ -23,6 +24,7 @@ const lockedDevice: ConnectedDevice = {
   firmwareVersion: "1.0.36",
   boardType: "M5StickCPlus2",
   deviceState: "locked",
+  fixedNetwork: null,
 };
 
 const uninitializedDevice: ConnectedDevice = { ...lockedDevice, deviceState: "uninitialized" };
@@ -38,12 +40,14 @@ const savedWallet: WalletCreation = {
   outcome: "saved",
   deviceState: "ready",
   pinServerUrl: "http://localhost:8097",
+  throughTor: false,
 };
 
 const cancelledCreation: WalletCreation = {
   outcome: "creation-cancelled",
   deviceState: "uninitialized",
   pinServerUrl: null,
+  throughTor: false,
 };
 
 const savedWalletMessage =
@@ -59,6 +63,11 @@ const labelsByDeviceState: [ConnectedDeviceState, string][] = [
   ["temporary", "Temporary wallet"],
   ["temporary-unlocked", "Temporary wallet, unlocked"],
   ["unlocked-possibly-temporary", "Unlocked"],
+];
+
+const labelsByFixedNetwork: [SettingsNetwork, string][] = [
+  ["xbt", "XBT, set by the board"],
+  ["xbt-testnet4", "XBT testnet4, set by the board"],
 ];
 
 const walletButtonsByDeviceState: [ConnectedDeviceState, string][] = [
@@ -92,17 +101,20 @@ function renderConnectedDeviceDetails({
   connectedDevice = lockedDevice,
   onDisconnect = () => undefined,
   onUnplugged = () => undefined,
+  onBoardWaitingChange = () => undefined,
 }: {
   connectedDevice?: ConnectedDevice;
   onDisconnect?: () => void;
   onUnplugged?: () => void;
+  onBoardWaitingChange?: (boardWaiting: boolean) => void;
 } = {}) {
-  render(
+  return render(
     <ConnectedDeviceDetails
       connectedDevice={connectedDevice}
       onDisconnect={onDisconnect}
       onUnplugged={onUnplugged}
       onDeviceStateChange={() => undefined}
+      onBoardWaitingChange={onBoardWaitingChange}
     />,
   );
 }
@@ -124,6 +136,7 @@ function ConnectedDeviceDetailsWithItsState({
       onDisconnect={() => undefined}
       onUnplugged={() => undefined}
       onDeviceStateChange={changeDeviceState}
+      onBoardWaitingChange={() => undefined}
     />
   );
 }
@@ -157,6 +170,22 @@ test.each(labelsByDeviceState)("shows the %s state as %s", (deviceState, expecte
   mockBoardPortSearch(() => Promise.resolve([cp210xBoardPort]));
   renderConnectedDeviceDetails({ connectedDevice: { ...lockedDevice, deviceState } });
   expect(screen.getByText(expectedLabel)).toBeTruthy();
+});
+
+test.each(labelsByFixedNetwork)(
+  "shows the %s network that the board is fixed to as %s",
+  (fixedNetwork, expectedLabel) => {
+    mockBoardPortSearch(() => Promise.resolve([cp210xBoardPort]));
+    renderConnectedDeviceDetails({ connectedDevice: { ...lockedDevice, fixedNetwork } });
+    expect(screen.getByText("Network")).toBeTruthy();
+    expect(screen.getByText(expectedLabel)).toBeTruthy();
+  },
+);
+
+test("shows no network when the board is not fixed to one", () => {
+  mockBoardPortSearch(() => Promise.resolve([cp210xBoardPort]));
+  renderConnectedDeviceDetails();
+  expect(screen.queryByText("Network")).toBeNull();
 });
 
 test.each(walletButtonsByDeviceState)(
@@ -248,6 +277,25 @@ test("hides the disconnect button while the board creates the wallet and shows i
   expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
   await finishPendingCommands();
   expect(screen.getByRole("button", { name: "Disconnect" })).toBeTruthy();
+});
+
+test("reports that the board waits while it unlocks and stops waiting afterwards", async () => {
+  mockBoardCommands({ unlock_device: () => Promise.resolve(unlockedSavedWallet) });
+  const onBoardWaitingChange = vi.fn();
+  renderConnectedDeviceDetails({ onBoardWaitingChange });
+  fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+  await finishPendingCommands();
+  expect(onBoardWaitingChange.mock.calls).toEqual([[true], [false]]);
+});
+
+test("reports that the board stops waiting when the details close while it waits", () => {
+  mockBoardCommands({ unlock_device: () => new Promise<UnlockAttempt>(() => undefined) });
+  const onBoardWaitingChange = vi.fn();
+  const { unmount } = renderConnectedDeviceDetails({ onBoardWaitingChange });
+  fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+  expect(onBoardWaitingChange).toHaveBeenLastCalledWith(true);
+  unmount();
+  expect(onBoardWaitingChange).toHaveBeenLastCalledWith(false);
 });
 
 test("shows the saved wallet with its PIN server above the unlock", async () => {

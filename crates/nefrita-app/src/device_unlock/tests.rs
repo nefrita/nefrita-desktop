@@ -241,11 +241,11 @@ fn pin_server_failures_become_their_unlock_errors() {
         ),
         (
             PinServerError::NoOnionUrl(vec![PIN_SERVER_URL.to_owned()]),
-            DeviceUnlockError::PinServerExchangeFailed,
+            DeviceUnlockError::PinServerWithoutOnionUrl,
         ),
         (
             PinServerError::TorProxyUnreachable(SocketAddr::from(([127, 0, 0, 1], 9050))),
-            DeviceUnlockError::PinServerExchangeFailed,
+            DeviceUnlockError::TorProxyUnreachable,
         ),
     ];
     for (pin_server_failure, expected_unlock_error) in unlock_errors_by_pin_server_failure {
@@ -305,6 +305,7 @@ fn unlock_steps_serialize_as_their_names() {
 #[test]
 fn unlock_errors_serialize_as_their_codes() {
     let codes_by_unlock_error = [
+        (DeviceUnlockError::SettingsUnreadable, "settings-unreadable"),
         (DeviceUnlockError::NoConnectedDevice, "no-connected-device"),
         (DeviceUnlockError::ConnectionLost, "connection-lost"),
         (
@@ -322,6 +323,14 @@ fn unlock_errors_serialize_as_their_codes() {
             "pin-server-exchange-failed",
         ),
         (DeviceUnlockError::PinServerNeedsTor, "pin-server-needs-tor"),
+        (
+            DeviceUnlockError::PinServerWithoutOnionUrl,
+            "pin-server-without-onion-url",
+        ),
+        (
+            DeviceUnlockError::TorProxyUnreachable,
+            "tor-proxy-unreachable",
+        ),
         (
             DeviceUnlockError::PinServerMisconfigured,
             "pin-server-misconfigured",

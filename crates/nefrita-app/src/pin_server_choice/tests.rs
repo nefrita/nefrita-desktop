@@ -38,11 +38,11 @@ fn reachability_failures_become_their_choice_errors() {
         ),
         (
             PinServerError::NoOnionUrl(vec![PIN_SERVER_URL.to_owned()]),
-            PinServerChoiceError::PinServerUnreachable,
+            PinServerChoiceError::PinServerWithoutOnionUrl,
         ),
         (
             PinServerError::TorProxyUnreachable(SocketAddr::from(([127, 0, 0, 1], 9050))),
-            PinServerChoiceError::PinServerUnreachable,
+            PinServerChoiceError::TorProxyUnreachable,
         ),
     ];
     for (reachability_failure, expected_choice_error) in choice_errors_by_reachability_failure {
@@ -139,6 +139,10 @@ fn device_rejections_become_their_choice_errors() {
 fn pin_server_choice_errors_serialize_as_their_codes() {
     let codes_by_choice_error = [
         (
+            PinServerChoiceError::SettingsUnreadable,
+            "settings-unreadable",
+        ),
+        (
             PinServerChoiceError::NoConnectedDevice,
             "no-connected-device",
         ),
@@ -158,6 +162,14 @@ fn pin_server_choice_errors_serialize_as_their_codes() {
         (
             PinServerChoiceError::PinServerNeedsTor,
             "pin-server-needs-tor",
+        ),
+        (
+            PinServerChoiceError::PinServerWithoutOnionUrl,
+            "pin-server-without-onion-url",
+        ),
+        (
+            PinServerChoiceError::TorProxyUnreachable,
+            "tor-proxy-unreachable",
         ),
         (
             PinServerChoiceError::DeviceRejectedDetails,

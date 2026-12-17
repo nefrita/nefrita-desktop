@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BoardPort } from "../../bindings/BoardPort";
 import type { BoardPortSearchError } from "../../bindings/BoardPortSearchError";
+import { commandFailureMessage } from "../../commandFailureMessage";
 import { searchBoardPorts } from "../../commands/boardPorts";
-import { commandFailureMessage } from "../commandFailureMessage";
 
 type BoardPortSearch =
   | { stage: "searching" }

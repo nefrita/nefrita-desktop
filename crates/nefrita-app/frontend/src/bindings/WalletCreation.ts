@@ -2,4 +2,4 @@
 import type { ConnectedDeviceState } from "./ConnectedDeviceState";
 import type { WalletCreationOutcome } from "./WalletCreationOutcome";
 
-export type WalletCreation = { outcome: WalletCreationOutcome, deviceState: ConnectedDeviceState, pinServerUrl: string | null, };
+export type WalletCreation = { outcome: WalletCreationOutcome, deviceState: ConnectedDeviceState, pinServerUrl: string | null, throughTor: boolean, };

@@ -1,6 +1,8 @@
 use std::io;
 
-use nefrita_device::{CustomPinServerCheckError, ErrorReply, PinServerError, UsbSerialChip};
+use nefrita_device::{
+    AllowedNetworks, CustomPinServerCheckError, ErrorReply, PinServerError, UsbSerialChip,
+};
 use serde_json::json;
 
 use super::*;
@@ -29,6 +31,7 @@ fn xbt_version_information(device_state: DeviceState) -> VersionInformation {
         firmware_version: FIRMWARE_VERSION.to_owned(),
         board_type: BOARD_TYPE.to_owned(),
         device_state,
+        allowed_networks: Some(AllowedNetworks::All),
         chain: Some("XBT".to_owned()),
         has_temporary_wallet: None,
     }
@@ -51,6 +54,7 @@ fn version_information_becomes_the_connected_device_with_its_port_name() {
             firmware_version: FIRMWARE_VERSION.to_owned(),
             board_type: BOARD_TYPE.to_owned(),
             device_state: ConnectedDeviceState::Locked,
+            fixed_network: None,
         }
     );
 }
@@ -98,6 +102,31 @@ fn each_reported_state_becomes_its_connected_device_state() {
 }
 
 #[test]
+fn each_allowed_networks_value_becomes_its_fixed_network() {
+    let fixed_networks_by_allowed_networks = [
+        (Some(AllowedNetworks::Main), Some(SettingsNetwork::Xbt)),
+        (
+            Some(AllowedNetworks::Test),
+            Some(SettingsNetwork::XbtTestnet4),
+        ),
+        (Some(AllowedNetworks::All), None),
+        (None, None),
+    ];
+    for (allowed_networks, expected_fixed_network) in fixed_networks_by_allowed_networks {
+        let version_information = VersionInformation {
+            allowed_networks,
+            ..xbt_version_information(DeviceState::Locked)
+        };
+        let connected_device =
+            ConnectedDevice::from_version_information(PORT_NAME.to_owned(), version_information);
+        assert_eq!(
+            connected_device.fixed_network, expected_fixed_network,
+            "{allowed_networks:?}"
+        );
+    }
+}
+
+#[test]
 fn connected_device_serializes_with_the_field_names_that_typescript_reads() {
     let connected_device = ConnectedDevice::from_version_information(
         PORT_NAME.to_owned(),
@@ -110,6 +139,7 @@ fn connected_device_serializes_with_the_field_names_that_typescript_reads() {
             "firmwareVersion": FIRMWARE_VERSION,
             "boardType": BOARD_TYPE,
             "deviceState": "temporary",
+            "fixedNetwork": null,
         })
     );
 }

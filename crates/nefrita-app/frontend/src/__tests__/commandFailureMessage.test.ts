@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import type { BoardPortSearchError } from "../../bindings/BoardPortSearchError";
+import type { BoardPortSearchError } from "../bindings/BoardPortSearchError";
 import { commandFailureMessage, isCommandError } from "../commandFailureMessage";
 
 const portEnumerationFailedMessage = "The system could not list its serial ports.";

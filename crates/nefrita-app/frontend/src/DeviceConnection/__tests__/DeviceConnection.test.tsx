@@ -22,6 +22,7 @@ const lockedDevice: ConnectedDevice = {
   firmwareVersion: "1.0.36",
   boardType: "M5StickCPlus2",
   deviceState: "locked",
+  fixedNetwork: null,
 };
 
 const unlockedSavedWallet: UnlockAttempt = { outcome: "unlocked", deviceState: "ready" };
@@ -73,6 +74,14 @@ function mockDeviceCommands({
   });
 }
 
+function renderDeviceConnection({
+  onBoardWaitingChange = () => undefined,
+}: {
+  onBoardWaitingChange?: (boardWaiting: boolean) => void;
+} = {}) {
+  render(<DeviceConnection onBoardWaitingChange={onBoardWaitingChange} />);
+}
+
 async function chooseTheListedBoard() {
   fireEvent.click(await screen.findByRole("button", { name: `Connect ${portName}` }));
 }
@@ -87,7 +96,7 @@ afterEach(() => {
 test("connects the board chosen in the list and shows its details", async () => {
   const answerConnection = vi.fn(() => Promise.resolve(lockedDevice));
   mockDeviceCommands({ answerConnection });
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   expect(await screen.findByText("1.0.36")).toBeTruthy();
   expect(answerConnection).toHaveBeenCalledWith({ portName });
@@ -95,7 +104,7 @@ test("connects the board chosen in the list and shows its details", async () => 
 
 test("shows that it is connecting until the board answers", async () => {
   mockDeviceCommands({ answerConnection: () => new Promise<ConnectedDevice>(() => undefined) });
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   expect(screen.getByText(`Connecting to ${portName}…`)).toBeTruthy();
 });
@@ -104,7 +113,7 @@ test.each(messagesByConnectionError)(
   "explains the %s failure and shows the list again",
   async (connectionError, expectedMessage) => {
     mockDeviceCommands({ answerConnection: () => Promise.reject(connectionError) });
-    render(<DeviceConnection />);
+    renderDeviceConnection();
     await chooseTheListedBoard();
     const failureParagraph = await screen.findByRole("alert");
     expect(failureParagraph.textContent).toBe(expectedMessage);
@@ -117,7 +126,7 @@ test("shows a general message and logs the cause for an unknown connection failu
   mockDeviceCommands({
     answerConnection: () => Promise.reject("Command connect_device not allowed by ACL"),
   });
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   const failureParagraph = await screen.findByRole("alert");
   expect(failureParagraph.textContent).toBe("The connection to the board failed.");
@@ -132,7 +141,7 @@ test("shows a general message and logs the cause for an unknown disconnection fa
   mockDeviceCommands({
     answerDisconnection: () => Promise.reject("Command disconnect_device not allowed by ACL"),
   });
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
   const failureParagraph = await screen.findByRole("alert");
@@ -146,7 +155,7 @@ test("shows a general message and logs the cause for an unknown disconnection fa
 test("disconnects the board and shows the list again", async () => {
   const answerDisconnection = vi.fn(() => Promise.resolve(null));
   mockDeviceCommands({ answerDisconnection });
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
   expect(await screen.findByRole("button", { name: `Connect ${portName}` })).toBeTruthy();
@@ -156,7 +165,7 @@ test("disconnects the board and shows the list again", async () => {
 
 test("explains when the board could not be disconnected", async () => {
   mockDeviceCommands({ answerDisconnection: () => Promise.reject("command-interrupted") });
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
   const failureParagraph = await screen.findByRole("alert");
@@ -170,7 +179,7 @@ test("disconnects and warns when the board is unplugged", async () => {
   const answerSearch = vi.fn(() => Promise.resolve([cp210xBoardPort]));
   const answerDisconnection = vi.fn(() => Promise.resolve(null));
   mockDeviceCommands({ answerSearch, answerDisconnection });
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   await screen.findByText("1.0.36");
   answerSearch.mockImplementation(() => Promise.resolve([]));
@@ -184,8 +193,18 @@ test("disconnects and warns when the board is unplugged", async () => {
 
 test("shows the state that the board reports after unlocking", async () => {
   mockDeviceCommands();
-  render(<DeviceConnection />);
+  renderDeviceConnection();
   await chooseTheListedBoard();
   fireEvent.click(await screen.findByRole("button", { name: "Unlock" }));
   expect(await screen.findByText("Unlocked")).toBeTruthy();
+});
+
+test("passes on that the board waits while it unlocks and stops waiting afterwards", async () => {
+  const onBoardWaitingChange = vi.fn();
+  mockDeviceCommands();
+  renderDeviceConnection({ onBoardWaitingChange });
+  await chooseTheListedBoard();
+  fireEvent.click(await screen.findByRole("button", { name: "Unlock" }));
+  expect(await screen.findByText("Unlocked")).toBeTruthy();
+  expect(onBoardWaitingChange.mock.calls).toEqual([[true], [false]]);
 });

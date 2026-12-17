@@ -10,6 +10,13 @@ body {
   place-items: center;
 }
 
+header {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
 h1 {
   color: #00a86b;
 }
