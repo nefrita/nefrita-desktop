@@ -161,6 +161,7 @@ fn wallet_creation_serializes_with_the_field_names_that_typescript_reads() {
         outcome: WalletCreationOutcome::Saved,
         device_state: ConnectedDeviceState::Ready,
         pin_server_url: Some(PIN_SERVER_BASE_URL.to_owned()),
+        through_tor: true,
     };
     assert_eq!(
         serde_json::to_value(wallet_creation).expect("a wallet creation should serialize"),
@@ -168,6 +169,7 @@ fn wallet_creation_serializes_with_the_field_names_that_typescript_reads() {
             "outcome": "saved",
             "deviceState": "ready",
             "pinServerUrl": PIN_SERVER_BASE_URL,
+            "throughTor": true,
         })
     );
 }
