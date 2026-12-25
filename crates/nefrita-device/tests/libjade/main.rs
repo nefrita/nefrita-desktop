@@ -22,6 +22,7 @@ const TLS_PIN_SERVER_URL_VARIABLE: &str = "NEFRITA_TLS_PIN_SERVER_URL";
 const TLS_PIN_SERVER_PUBLIC_KEY_FILE_VARIABLE: &str = "NEFRITA_TLS_PIN_SERVER_PUBLIC_KEY_FILE";
 const TLS_PIN_SERVER_ROOT_CERTIFICATE_FILE_VARIABLE: &str =
     "NEFRITA_TLS_PIN_SERVER_ROOT_CERTIFICATE_FILE";
+const TLS_PIN_SERVER_ONION_HOST_NAME_VARIABLE: &str = "NEFRITA_TLS_PIN_SERVER_ONION_HOST_NAME";
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(120);
 const RETRY_INTERVAL: Duration = Duration::from_secs(1);
@@ -34,6 +35,7 @@ const DEFAULT_PIN_TO_ENTER: u32 = 12345;
 const WRONG_PIN_TO_ENTER: u32 = 111111;
 const TEST_ONION_HOST_NAME: &str = "nefritatestpinserver.onion";
 const DEFAULT_HTTP_PORT: u16 = 80;
+const DEFAULT_HTTPS_PORT: u16 = 443;
 
 struct RecordingHttpPinServer {
     http_pin_server: HttpPinServer,
@@ -309,6 +311,56 @@ fn pin_wallet_is_created_and_unlocked_with_the_tls_pin_server() {
     assert_eq!(
         pin_server.offered_root_certificates,
         [root_certificate.clone(), root_certificate]
+    );
+}
+
+#[test]
+#[ignore = "needs libjade_daemon built with XBT and the TLS PIN server of docs/custom-pin-server.md with an onion in its server certificate"]
+fn pin_wallet_is_created_and_unlocked_through_tor_with_the_tls_pin_server() {
+    let root_certificate = tls_pin_server_root_certificate();
+    let onion_host_name = required_environment_variable(
+        TLS_PIN_SERVER_ONION_HOST_NAME_VARIABLE,
+        "the onion of the TLS PIN server",
+    );
+    let onion_url = format!("https://{onion_host_name}");
+    let tls_pin_server = CustomPinServer {
+        onion_url: Some(onion_url.clone()),
+        ..tls_pin_server_with(&root_certificate)
+    };
+    let test_socks_proxy = TestSocksProxy::forwarding_to(&tls_pin_server.url);
+    HttpPinServer::through_tor(test_socks_proxy.address)
+        .check_reachability(
+            &[tls_pin_server.url.clone(), onion_url.clone()],
+            slice::from_ref(&root_certificate),
+        )
+        .expect("the TLS PIN server should answer through its onion and TLS");
+    let mut device = connect_to_clean_libjade();
+    device
+        .set_custom_pin_server(&tls_pin_server)
+        .expect("libjade should accept the TLS PIN server with an onion URL");
+    let mut pin_server = RecordingHttpPinServer::through_tor(test_socks_proxy.address);
+    create_pin_wallet(&mut device, &mut pin_server);
+    unlock_after_logout(&mut device, &mut pin_server);
+    assert_eq!(
+        pin_server.offered_urls,
+        [
+            format!("{}/set_pin", tls_pin_server.url),
+            format!("{onion_url}/set_pin"),
+            format!("{}/get_pin", tls_pin_server.url),
+            format!("{onion_url}/get_pin"),
+        ]
+    );
+    assert_eq!(
+        pin_server.offered_root_certificates,
+        [root_certificate.clone(), root_certificate]
+    );
+    let onion_connect_target = HostAndPort {
+        host_name: onion_host_name,
+        port: DEFAULT_HTTPS_PORT,
+    };
+    assert_eq!(
+        test_socks_proxy.connect_targets(),
+        vec![onion_connect_target; 3]
     );
 }
 
