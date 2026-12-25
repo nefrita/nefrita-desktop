@@ -244,6 +244,9 @@ This block prints what to enter in the app, and what to compare on the board:
 
 ```bash
 echo "URL: $pin_server_url"
+if [ -n "$pin_server_onion_host_name" ]; then
+  echo "Onion URL: https://$pin_server_onion_host_name"
+fi
 docker run --rm \
   --volume "$pin_server_key_pair_directory/server_public_key.pub":/server_public_key.pub:ro \
   --volume "$certificate_authority_directory/certificate.pem":/certificate-authority.pem:ro \
@@ -257,7 +260,9 @@ docker run --rm \
   echo "Certificate hash on the board: $(echo "$certificate_hash" | fold -w 8 | paste -sd " ")"'
 ```
 
-In the app, connect the board and choose "Use my own PIN server". Enter the URL and the public key, leave the onion URL empty, and paste the certificate, from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`: it is the certificate of your certificate authority, not the server certificate. The app checks the details and that the PIN server answers, and then the board shows them. Check that the URL and the public key on the board, in groups of 8 characters, are the ones above, and that the hash of the certificate on the next screen matches the one printed as "Certificate hash on the board". Confirm on the board only if everything matches. Then "Create the wallet", or "Save the wallet", registers the PIN with your PIN server, and once the wallet is saved the app shows its URL.
+In the app, connect the board and choose "Use my own PIN server". Enter the URL and the public key, and the onion URL if the block printed one, or leave it empty. Paste the certificate, from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`: it is the certificate of your certificate authority, not the server certificate. The app checks the details and that the PIN server answers, and then the board shows them. With Tor on in its Settings, the app checks the PIN server through the onion, which can take up to two minutes; with Tor off, through the URL. On the board, check that the URL, the onion URL if you entered one, shown as "2nd URL", and the public key, in groups of 8 characters, are the ones above; a URL that does not fit on the screen scrolls when you select it. On the next screen, check that the hash of the certificate matches the one printed as "Certificate hash on the board". Confirm on the board only if everything matches. Then "Create the wallet", or "Save the wallet", registers the PIN with your PIN server, and once the wallet is saved the app shows its URL.
+
+The app gives a PIN server only to a board without a saved wallet. A board that already has a wallet with this PIN server keeps the wallet if it gets only new URLs, with the same public key and certificate. The `set_jade_pinserver.py` script of the firmware, in `firmware_directory`, does that. Pass it the URLs that the block above prints, with `--set-url` and `--set-url2`, and neither `--set-pubkey` nor `--set-certificate`; for a PIN server that the app reaches only through Tor, as in "A PIN server on another computer", pass only the onion URL, with `--set-url`. The script runs with jadepy, outside Docker: "Unlocking through Tor", in [`CONTRIBUTING.md`](../CONTRIBUTING.md#unlocking-through-tor), shows how to install jadepy and run the script, with the URLs and the public key of the development PIN server. Close the app first, because it can keep the serial port of the board busy, and confirm on the board within two minutes, the time the script waits for the board.
 
 ## Renew the server certificate
 
@@ -274,7 +279,7 @@ Keep a copy of these, away from the PIN server:
 
 - `pin-server-key-pair/server_private_key.key` and the PINs: without them, the wallets registered with the PIN server no longer unlock, and only their recovery phrases bring them back.
 - `certificate-authority/`: without its key, a new server certificate would need a new certificate authority, which does not match the certificate stored on the board, and the app could no longer reach the PIN server.
-- `onion-service/` on macOS, or `/var/lib/tor/nefrita-pin-server/` on Debian or Ubuntu, if the PIN server has an onion: without its keys, Tor creates another onion, the board keeps offering the old one, and with Tor on the app no longer reaches the PIN server until the board gets the new one. Anyone with them can pose as your onion, though without your other keys they can neither read the requests nor pass TLS.
+- `onion-service/` on macOS, or `/var/lib/tor/nefrita-pin-server/` on Debian or Ubuntu, if the PIN server has an onion: without its keys, Tor creates another onion, the board keeps offering the old one, and with Tor on the app no longer reaches the PIN server until the board gets the new one; "Load the PIN server in the app" says how to give it to a board that already has a wallet. Anyone with them can pose as your onion, though without your other keys they can neither read the requests nor pass TLS.
 
 This block copies the PINs from their volume to `pins-backup.tar.gz`, in `pin_server_directory`:
 
@@ -327,3 +332,5 @@ pin_server_directory="$HOME/nefrita-pin-server"
 ```
 
 `pin_server_host` must be the name or the IPv4 address with which the computer of the app reaches the PIN server, because the server certificate is created for it: if it changes, create the server certificate again. The port must be open on that computer. Then enter in the app, on your computer, the values that "Load the PIN server in the app" prints. To reach the PIN server through Tor, follow "Publish the PIN server as an onion service" on that computer.
+
+A PIN server that the app reaches only through Tor needs neither an open port in the router nor a name or an IP address that the app reaches, so it works from any network. On that computer, keep `pin_server_host=localhost` and follow "Publish the PIN server as an onion service": the server certificate then names only `localhost` and the onion. The computer of the app needs Tor running too. In the app, turn on Tor in Settings and enter as the URL the onion URL that "Load the PIN server in the app" prints, leaving the onion URL empty. Without Tor, the app does not reach this PIN server, and says so.
